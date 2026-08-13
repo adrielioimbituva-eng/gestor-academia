@@ -1,0 +1,1269 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Gestor IPTV Pro — Offline</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+:root {
+  --bg: #0b0f19;
+  --bg-card: rgba(30, 41, 59, 0.6);
+  --bg-card-solid: #1e293b;
+  --border: rgba(148, 163, 184, 0.15);
+  --border-hover: rgba(59, 130, 246, 0.4);
+  --primary: #3b82f6;
+  --primary-glow: rgba(59, 130, 246, 0.25);
+  --primary-light: #60a5fa;
+  --success: #22c55e;
+  --success-glow: rgba(34, 197, 94, 0.2);
+  --warning: #f59e0b;
+  --warning-glow: rgba(245, 158, 11, 0.2);
+  --danger: #ef4444;
+  --danger-glow: rgba(239, 68, 68, 0.2);
+  --text: #f8fafc;
+  --text-muted: #94a3b8;
+  --text-dim: #64748b;
+  --glass: rgba(15, 23, 42, 0.7);
+  --gradient-1: linear-gradient(135deg, #1a1625 0%, #0f172a 60%, #0b1221 100%);
+  --gradient-hero: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 50%, #ec4899 100%);
+}
+/* ===== LOGIN SCREEN ===== */
+.login-overlay {
+  position: fixed; inset: 0; background: var(--bg);
+  z-index: 1000; display: flex; align-items: center; justify-content: center;
+  padding: 16px; transition: opacity .4s, visibility .4s;
+}
+.login-overlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+.login-box {
+  background: var(--bg-card); backdrop-filter: blur(20px); border: 1px solid var(--border);
+  border-radius: 24px; padding: 40px 36px; width: 100%; max-width: 420px;
+  box-shadow: 0 25px 80px rgba(0,0,0,0.5); text-align: center;
+  position: relative; overflow: hidden;
+}
+.login-box::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+  background: var(--gradient-hero);
+}
+.login-box .login-icon {
+  font-size: 3.5rem; margin-bottom: 8px;
+  background: var(--gradient-hero); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.login-box h2 { font-size: 1.5rem; font-weight: 800; margin-bottom: 4px; letter-spacing: -0.5px; }
+.login-box .login-sub { font-size: .85rem; color: var(--text-muted); margin-bottom: 28px; }
+.login-box .form-group { text-align: left; margin-bottom: 18px; }
+.login-box .form-group label { font-size: .78rem; color: var(--text-muted); margin-bottom: 6px; font-weight: 600; }
+.login-box input {
+  width: 100%; background: rgba(15,23,42,0.6); border: 1px solid var(--border);
+  color: var(--text); padding: 14px 16px; border-radius: 12px; font-size: .95rem; outline: none; transition: all .25s;
+}
+.login-box input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-glow); }
+.login-box .login-options { display: flex; align-items: center; justify-content: space-between; margin: 16px 0 24px; font-size: .8rem; }
+.login-box .login-options label { display: flex; align-items: center; gap: 6px; color: var(--text-muted); cursor: pointer; }
+.login-box .login-options input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--primary); cursor: pointer; }
+.login-box .login-error { color: var(--danger); font-size: .82rem; margin-top: -8px; margin-bottom: 14px; display: none; }
+.login-box .login-error.show { display: block; }
+.login-box .btn-login {
+  width: 100%; padding: 14px; border: none; border-radius: 12px; cursor: pointer;
+  font-weight: 700; font-size: 1rem; background: var(--gradient-hero); color: #fff;
+  box-shadow: 0 4px 20px rgba(59,130,246,0.3); transition: all .25s;
+}
+.login-box .btn-login:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(59,130,246,0.4); }
+.login-box .btn-login:active { transform: scale(0.98); }
+.login-footer { margin-top: 24px; font-size: .75rem; color: var(--text-dim); }
+/* Logout button in header */
+.header-actions { display: flex; align-items: center; gap: 10px; }
+.btn-logout {
+  background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.2); color: #f87171;
+  padding: 7px 14px; border-radius: 10px; cursor: pointer; font-size: .78rem; font-weight: 600;
+  transition: all .2s; display: inline-flex; align-items: center; gap: 5px;
+}
+.btn-logout:hover { background: rgba(239,68,68,0.2); transform: scale(1.05); }
+* { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', system-ui, sans-serif; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  padding-bottom: 90px;
+  overflow-x: hidden;
+}
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background:
+    radial-gradient(ellipse 80% 50% at 20% 40%, rgba(59,130,246,0.08) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 40% at 80% 20%, rgba(139,92,246,0.06) 0%, transparent 50%),
+    radial-gradient(ellipse 50% 50% at 50% 100%, rgba(236,72,153,0.05) 0%, transparent 50%);
+  pointer-events: none; z-index: 0;
+}
+.container { max-width: 1200px; margin: 0 auto; padding: 16px; position: relative; z-index: 1; }
+/* ===== HEADER ===== */
+header {
+  background: var(--glass);
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 20px 16px; position: sticky; top: 0; z-index: 100;
+}
+header h1 {
+  font-size: 1.5rem; font-weight: 800; display: flex; align-items: center; gap: 10px; letter-spacing: -0.5px;
+}
+header h1 .icon {
+  background: var(--gradient-hero); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-size: 1.6rem;
+}
+header .subtitle { font-size: .8rem; color: var(--text-muted); margin-top: 4px; font-weight: 400; }
+.top-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+/* ===== BOTÕES ===== */
+.btn {
+  padding: 10px 22px; border: none; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: .88rem;
+  transition: all .25s cubic-bezier(.4,0,.2,1); display: inline-flex; align-items: center; gap: 8px;
+  position: relative; overflow: hidden;
+}
+.btn::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(to right, transparent, rgba(255,255,255,0.12), transparent);
+  transform: translateX(-100%); transition: .5s;
+}
+.btn:hover::after { transform: translateX(100%); }
+.btn:active { transform: scale(0.97); }
+.btn-primary { background: linear-gradient(135deg, #3b82f6, #2563eb); color: #fff; box-shadow: 0 4px 15px var(--primary-glow); }
+.btn-primary:hover { box-shadow: 0 6px 25px var(--primary-glow); transform: translateY(-1px); }
+.btn-success { background: linear-gradient(135deg, #22c55e, #16a34a); color: #fff; box-shadow: 0 4px 15px var(--success-glow); }
+.btn-success:hover { box-shadow: 0 6px 25px var(--success-glow); transform: translateY(-1px); }
+.btn-danger { background: linear-gradient(135deg, #ef4444, #dc2626); color: #fff; box-shadow: 0 4px 15px var(--danger-glow); }
+.btn-outline { background: rgba(255,255,255,0.04); border: 1px solid var(--border); color: var(--text); }
+.btn-outline:hover { background: rgba(255,255,255,0.08); border-color: var(--border-hover); }
+.btn-secondary { background: var(--bg-card-solid); color: var(--text); border: 1px solid var(--border); }
+.btn-sm { padding: 7px 14px; font-size: .8rem; }
+.btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text-muted); }
+.btn-ghost:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+/* ===== TABS ===== */
+.tabs {
+  display: flex; gap: 6px; background: var(--bg-card); backdrop-filter: blur(12px);
+  padding: 5px; border-radius: 14px; margin: 20px 0; overflow-x: auto; border: 1px solid var(--border);
+}
+.tab-btn {
+  flex: 1; padding: 12px 20px; text-align: center; border-radius: 10px; cursor: pointer;
+  font-size: .88rem; font-weight: 600; color: var(--text-muted); border: none; background: transparent;
+  white-space: nowrap; transition: all .3s; position: relative;
+}
+.tab-btn.active {
+  background: linear-gradient(135deg, var(--primary), #6366f1); color: #fff;
+  box-shadow: 0 4px 15px var(--primary-glow);
+}
+/* ===== STATS ===== */
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin-bottom: 24px; }
+.stat-card {
+  background: var(--bg-card); backdrop-filter: blur(12px); border: 1px solid var(--border);
+  border-radius: 16px; padding: 20px 16px; text-align: center; transition: all .3s; position: relative; overflow: hidden;
+}
+.stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--primary); opacity: 0.6; }
+.stat-card:hover { transform: translateY(-3px); border-color: var(--border-hover); }
+.stat-card .value { font-size: 1.8rem; font-weight: 800; letter-spacing: -1px; }
+.stat-card .label { font-size: .78rem; color: var(--text-muted); margin-top: 6px; font-weight: 500; }
+.stat-card.receita::before { background: var(--success); }
+.stat-card.pendente::before { background: var(--warning); }
+.stat-card.atrasado::before { background: var(--danger); }
+.stat-card.total::before { background: var(--primary-light); }
+.stat-card.receita .value { color: var(--success); }
+.stat-card.pendente .value { color: var(--warning); }
+.stat-card.atrasado .value { color: var(--danger); }
+.stat-card.total .value { color: var(--primary-light); }
+/* ===== TOOLBAR ===== */
+.toolbar { display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; align-items: center; }
+.toolbar input, .toolbar select {
+  background: var(--bg-card); border: 1px solid var(--border); color: var(--text);
+  padding: 11px 16px; border-radius: 12px; font-size: .9rem; outline: none; transition: all .25s;
+}
+.toolbar input:focus, .toolbar select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-glow); }
+.toolbar input { flex: 1; min-width: 200px; }
+/* ===== CLIENT LIST ===== */
+.client-list { display: flex; flex-direction: column; gap: 12px; }
+.client-card {
+  background: var(--bg-card); backdrop-filter: blur(12px); border: 1px solid var(--border);
+  border-radius: 16px; padding: 18px 20px; display: flex; justify-content: space-between;
+  align-items: center; gap: 14px; flex-wrap: wrap; transition: all .3s cubic-bezier(.4,0,.2,1);
+  position: relative; overflow: hidden;
+}
+.client-card::after {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+  background: var(--primary); opacity: 0; transition: opacity .3s;
+}
+.client-card:hover { transform: translateY(-2px); border-color: var(--border-hover); box-shadow: 0 8px 30px rgba(0,0,0,0.25); }
+.client-card:hover::after { opacity: 1; }
+.client-card.linha-venc-proximo::after { opacity: 1; background: var(--success); }
+.client-card.linha-venc-hoje::after   { opacity: 1; background: var(--warning); }
+.client-card.linha-venc-atrasado::after { opacity: 1; background: var(--danger); }
+/* ===== CARD INTEIRO COLORIDO ===== */
+.client-card.card-venc-proximo { background: rgba(34,197,94,0.20); border-color: rgba(34,197,94,0.55); }
+.client-card.card-venc-hoje   { background: rgba(245,158,11,0.20); border-color: rgba(245,158,11,0.55); }
+.client-card.card-venc-atrasado { background: rgba(239,68,68,0.20); border-color: rgba(239,68,68,0.55); }
+.client-info { flex: 1; min-width: 200px; }
+.client-name { font-weight: 700; font-size: 1.05rem; letter-spacing: -0.3px; display: flex; align-items: center; gap: 8px; }
+.client-meta { font-size: .82rem; color: var(--text-muted); margin-top: 4px; line-height: 1.5; }
+.venc-badge {
+  display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: .68rem; font-weight: 700;
+  margin-left: 6px; vertical-align: middle;
+}
+.venc-hoje { background: rgba(59,130,246,0.15); color: #60a5fa; }
+.venc-futuro { background: rgba(34,197,94,0.12); color: #4ade80; }
+.venc-passado { background: rgba(239,68,68,0.15); color: #f87171; }
+.venc-proximo { background: rgba(245,158,11,0.15); color: #fbbf24; }
+/* ===== DIAS RESTANTES GRANDE E CENTRAL ===== */
+.venc-dias {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-width: 110px; padding: 8px 14px; border-radius: 12px;
+  font-weight: 800; text-align: center; line-height: 1.1; letter-spacing: -0.5px;
+  background: rgba(255,255,255,0.05); border: 2px solid rgba(255,255,255,0.08);
+  margin: 0 12px;
+}
+.venc-dias .dias-numero { font-size: 1.4rem; }
+.venc-dias .dias-texto  { font-size: .68rem; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 2px; }
+.venc-dias.dias-proximo { background: rgba(34,197,94,0.18); border-color: rgba(34,197,94,0.6); color: #4ade80; }
+.venc-dias.dias-hoje    { background: rgba(245,158,11,0.18); border-color: rgba(245,158,11,0.6); color: #fbbf24; }
+.venc-dias.dias-passado { background: rgba(239,68,68,0.18); border-color: rgba(239,68,68,0.6); color: #f87171; }
+.venc-dias.dias-futuro  { background: rgba(100,149,237,0.12); border-color: rgba(100,149,237,0.4); color: #93c5fd; }
+.status-badge {
+  padding: 5px 14px; border-radius: 20px; font-size: .72rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.5px;
+}
+.status-pago { background: rgba(34,197,94,0.12); color: #4ade80; border: 1px solid rgba(34,197,94,0.2); }
+.status-pendente { background: rgba(245,158,11,0.12); color: #fbbf24; border: 1px solid rgba(245,158,11,0.2); }
+.status-atrasado { background: rgba(239,68,68,0.12); color: #f87171; border: 1px solid rgba(239,68,68,0.2); }
+.status-vencido   { background: rgba(239,68,68,0.18); color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
+.client-actions { display: flex; gap: 8px; }
+.client-actions button {
+  width: 38px; height: 38px; border-radius: 10px; border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; font-size: 1.05rem; transition: all .2s;
+}
+.btn-view { background: rgba(139,92,246,0.12); color: #a78bfa; }
+.btn-view:hover { background: rgba(139,92,246,0.25); transform: scale(1.08); }
+.btn-pay { background: rgba(34,197,94,0.12); color: #4ade80; }
+.btn-pay:hover { background: rgba(34,197,94,0.25); transform: scale(1.08); }
+.btn-edit { background: rgba(59,130,246,0.12); color: #60a5fa; }
+.btn-edit:hover { background: rgba(59,130,246,0.25); transform: scale(1.08); }
+.btn-delete { background: rgba(239,68,68,0.12); color: #f87171; }
+.btn-delete:hover { background: rgba(239,68,68,0.25); transform: scale(1.08); }
+.btn-whatsapp { background: rgba(34,197,94,0.12); color: #4ade80; }
+.btn-whatsapp:hover { background: rgba(34,197,94,0.25); transform: scale(1.08); }
+/* ===== MODAL ===== */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.65); backdrop-filter: blur(8px);
+  z-index: 200; display: none; align-items: center; justify-content: center; padding: 16px;
+  opacity: 0; transition: opacity .3s;
+}
+.modal-overlay.active { display: flex; opacity: 1; }
+.modal {
+  background: var(--bg-card-solid); border: 1px solid var(--border); border-radius: 20px;
+  width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto; padding: 28px;
+  box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+  transform: scale(0.95) translateY(10px); transition: transform .35s cubic-bezier(.4,0,.2,1);
+}
+.modal-overlay.active .modal { transform: scale(1) translateY(0); }
+.modal h2 { margin-bottom: 20px; font-size: 1.25rem; font-weight: 700; }
+.form-group { margin-bottom: 16px; }
+.form-group label { display: block; font-size: .8rem; color: var(--text-muted); margin-bottom: 7px; font-weight: 500; }
+.form-group input, .form-group select, .form-group textarea {
+  width: 100%; background: rgba(15,23,42,0.6); border: 1px solid var(--border);
+  color: var(--text); padding: 12px 16px; border-radius: 12px; font-size: .92rem; outline: none; transition: all .25s;
+}
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-glow); }
+.form-group textarea { resize: vertical; min-height: 70px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 24px; flex-wrap: wrap; }
+/* Modal View */
+.view-section { margin-bottom: 16px; }
+.view-section h4 { font-size: .72rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; font-weight: 600; }
+.view-section p { font-size: .95rem; color: var(--text); word-break: break-word; }
+.view-section .view-row { display: flex; flex-wrap: wrap; gap: 20px; }
+.view-section .view-col { flex: 1; min-width: 140px; }
+.view-divider { height: 1px; background: var(--border); margin: 16px 0; }
+/* Histórico pagamentos */
+.history-list { display: flex; flex-direction: column; gap: 6px; max-height: 180px; overflow-y: auto; }
+.history-item {
+  display: flex; justify-content: space-between; align-items: center;
+  background: rgba(15,23,42,0.5); padding: 8px 12px; border-radius: 10px; font-size: .85rem;
+}
+.history-item .h-date { color: var(--text-muted); }
+.history-item .h-val { color: var(--success); font-weight: 600; }
+/* ===== CONFIRM MODAL ===== */
+.confirm-modal { max-width: 380px; text-align: center; }
+.confirm-modal .confirm-icon { font-size: 3rem; margin-bottom: 12px; }
+.confirm-modal p { color: var(--text-muted); font-size: .95rem; margin-bottom: 24px; }
+.confirm-modal .modal-actions { justify-content: center; }
+/* ===== BATCH BAR ===== */
+.batch-bar {
+  display: none; align-items: center; justify-content: space-between;
+  background: linear-gradient(135deg, rgba(59,130,246,0.15), rgba(139,92,246,0.1));
+  border: 1px solid var(--border-hover); border-radius: 14px;
+  padding: 12px 18px; margin-bottom: 16px; backdrop-filter: blur(12px);
+}
+.batch-bar.active { display: flex; }
+.batch-bar span { font-size: .9rem; font-weight: 600; }
+/* Checkbox on card */
+.card-checkbox {
+  appearance: none; width: 20px; height: 20px; border: 2px solid var(--border);
+  border-radius: 6px; cursor: pointer; position: relative; transition: all .2s; flex-shrink: 0;
+}
+.card-checkbox:checked { background: var(--primary); border-color: var(--primary); }
+.card-checkbox:checked::after { content: '✓'; position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); color: #fff; font-size: 12px; font-weight: 700; }
+/* ===== FINANCEIRO ===== */
+.finance-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin-bottom: 24px; }
+.finance-card {
+  background: var(--bg-card); backdrop-filter: blur(12px); border: 1px solid var(--border);
+  border-radius: 16px; padding: 22px 20px; transition: all .3s; position: relative; overflow: hidden;
+}
+.finance-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--primary); opacity: 0.5; }
+.finance-card:hover { transform: translateY(-3px); border-color: var(--border-hover); }
+.finance-card h4 { font-size: .78rem; color: var(--text-muted); margin-bottom: 10px; text-transform: uppercase; font-weight: 600; letter-spacing: 0.5px; }
+.finance-card .amount { font-size: 1.9rem; font-weight: 800; letter-spacing: -1px; }
+.finance-card:nth-child(1)::before { background: var(--primary); }
+.finance-card:nth-child(2)::before { background: var(--success); }
+.finance-card:nth-child(3)::before { background: var(--warning); }
+.finance-card:nth-child(4)::before { background: var(--danger); }
+.chart-container {
+  background: var(--bg-card); backdrop-filter: blur(12px); border: 1px solid var(--border);
+  border-radius: 16px; padding: 24px; margin-bottom: 24px; transition: all .3s;
+}
+.chart-container:hover { border-color: var(--border-hover); }
+.chart-container h3 { margin-bottom: 20px; font-size: 1.05rem; font-weight: 700; }
+.bar-chart { display: flex; align-items: flex-end; gap: 8px; height: 220px; padding-bottom: 32px; position: relative; }
+.bar-wrapper { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; height: 100%; justify-content: flex-end; position: relative; }
+.bar { width: 100%; border-radius: 8px 8px 0 0; min-height: 3px; transition: height .6s cubic-bezier(.4,0,.2,1); }
+.bar-label { font-size: .68rem; color: var(--text-dim); position: absolute; bottom: -24px; white-space: nowrap; font-weight: 500; }
+.bar-value { font-size: .72rem; color: var(--text-muted); font-weight: 600; margin-bottom: 2px; }
+.table-container { overflow-x: auto; background: var(--bg-card); backdrop-filter: blur(12px); border: 1px solid var(--border); border-radius: 16px; transition: all .3s; }
+.table-container:hover { border-color: var(--border-hover); }
+table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+th, td { padding: 14px 16px; text-align: left; border-bottom: 1px solid var(--border); }
+th { color: var(--text-muted); font-weight: 600; font-size: .75rem; text-transform: uppercase; letter-spacing: 0.5px; background: rgba(0,0,0,0.15); }
+tr:hover { background: rgba(255,255,255,0.02); }
+tr:last-child td { border-bottom: none; }
+.finance-filters { display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; align-items: center; }
+.finance-filters select {
+  background: var(--bg-card); border: 1px solid var(--border); color: var(--text);
+  padding: 11px 16px; border-radius: 12px; outline: none; transition: all .25s;
+}
+.finance-filters select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-glow); }
+/* ===== BOTTOM NAV ===== */
+.bottom-nav {
+  position: fixed; bottom: 0; left: 0; right: 0; background: var(--glass);
+  backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+  border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 8px 0; z-index: 100;
+}
+.bottom-nav .nav-btn {
+  background: none; border: none; color: var(--text-dim); font-size: .7rem;
+  display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer;
+  padding: 6px 18px; transition: all .25s; font-weight: 500; border-radius: 12px;
+}
+.bottom-nav .nav-btn:hover { color: var(--text-muted); background: rgba(255,255,255,0.03); }
+.bottom-nav .nav-btn.active { color: var(--primary); background: rgba(59,130,246,0.08); }
+.bottom-nav .nav-btn span { font-size: 1.4rem; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3)); }
+/* ===== TOAST ===== */
+.toast {
+  position: fixed; top: 20px; right: 20px; background: var(--bg-card-solid); border: 1px solid var(--border);
+  padding: 16px 22px; border-radius: 14px; z-index: 300;
+  transform: translateX(200%); transition: transform .4s cubic-bezier(.4,0,.2,1);
+  font-size: .9rem; font-weight: 500; box-shadow: 0 10px 40px rgba(0,0,0,0.4); max-width: 320px;
+}
+.toast.show { transform: translateX(0); }
+.toast.success { border-left: 4px solid var(--success); }
+.toast.error { border-left: 4px solid var(--danger); }
+.toast.info { border-left: 4px solid var(--primary); }
+/* ===== INTRO PANEL ===== */
+.config-panel {
+  background: var(--bg-card); backdrop-filter: blur(12px); border: 1px solid var(--border);
+  border-radius: 20px; padding: 28px; margin: 20px 0; position: relative; overflow: hidden;
+}
+.config-panel::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--gradient-hero); }
+.config-panel h3 {
+  font-size: 1.15rem; margin-bottom: 12px; font-weight: 700;
+  background: var(--gradient-hero); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.config-panel p { color: var(--text-muted); font-size: .88rem; margin-bottom: 18px; line-height: 1.6; }
+/* ===== UTILS ===== */
+.hidden { display: none !important; }
+.empty-state { text-align: center; padding: 50px 20px; color: var(--text-dim); font-size: .95rem; }
+.small { font-size: .78rem; color: var(--text-muted); }
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.client-card, .stat-card, .finance-card, .chart-container, .table-container {
+  animation: fadeUp .4s ease-out both;
+}
+.stat-card:nth-child(1) { animation-delay: .05s; }
+.stat-card:nth-child(2) { animation-delay: .1s; }
+.stat-card:nth-child(3) { animation-delay: .15s; }
+.stat-card:nth-child(4) { animation-delay: .2s; }
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-dim); }
+</style>
+</head>
+<body>
+<!-- ===== LOGIN OVERLAY ===== -->
+<div id="loginOverlay" class="login-overlay">
+  <div class="login-box">
+    <div class="login-icon">🔐</div>
+    <h2>Gestor IPTV Pro</h2>
+    <p class="login-sub">Digite suas credenciais para acessar</p>
+    <div class="form-group">
+      <label>Usuário</label>
+      <input type="text" id="loginUser" placeholder="Digite o usuário" autocomplete="username">
+    </div>
+    <div class="form-group">
+      <label>Senha</label>
+      <input type="password" id="loginPass" placeholder="Digite a senha" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <div class="login-error" id="loginError">Usuário ou senha incorretos.</div>
+    <div class="login-options">
+      <label><input type="checkbox" id="loginRemember"> Lembrar-me</label>
+      <span style="color:var(--text-dim)">Padrão: admin / admin</span>
+    </div>
+    <button class="btn-login" onclick="doLogin()">Entrar</button>
+    <div class="login-footer">Seus dados estão protegidos neste dispositivo.</div>
+  </div>
+</div>
+<header>
+  <div class="container">
+    <div class="top-bar">
+      <div>
+        <h1><span class="icon">📺</span> Gestor IPTV Pro</h1>
+        <div class="subtitle">100% Offline &mdash; Dados salvos neste dispositivo</div>
+      </div>
+      <div class="header-actions">
+        <button class="btn-logout" onclick="doLogout()" title="Sair">🚪 Sair</button>
+      </div>
+    </div>
+  </div>
+</header>
+<div class="container">
+  <!-- Intro -->
+  <div class="config-panel" id="introPanel">
+    <h3>👋 Bem-vindo ao Gestor IPTV</h3>
+    <p>Este sistema funciona <strong>totalmente offline</strong>. Seus dados ficam salvos apenas neste dispositivo. Para começar, adicione seus clientes manualmente ou carregue dados de demonstração.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <button class="btn btn-primary" id="btnStart">▶️ Começar (vazio)</button>
+      <button class="btn btn-outline" id="btnLoadDemo">🧪 Carregar Dados Demo</button>
+      <button class="btn btn-outline" id="btnImportJSON">📁 Importar Backup JSON</button>
+      <button class="btn btn-outline" id="btnExportJSON">💾 Exportar Backup JSON</button>
+    </div>
+    <input type="file" id="fileInput" accept=".json" style="display:none;">
+  </div>
+  <!-- Tabs -->
+  <div class="tabs hidden" id="mainTabs">
+    <button class="tab-btn active" data-tab="clientes">👥 Clientes</button>
+    <button class="tab-btn" data-tab="financeiro">💰 Financeiro</button>
+    <button class="tab-btn" data-tab="configuracoes">⚙️ Configurações</button>
+  </div>
+  <!-- CLIENTES -->
+  <div id="tab-clientes" class="tab-content hidden">
+    <div class="stats-grid">
+      <div class="stat-card total"><div class="value" id="stTotal">0</div><div class="label">Total Clientes</div></div>
+      <div class="stat-card receita"><div class="value" id="stAtivos">0</div><div class="label">Ativos (Pago)</div></div>
+      <div class="stat-card pendente"><div class="value" id="stPendente">0</div><div class="label">Pag. Pendente</div></div>
+      <div class="stat-card atrasado"><div class="value" id="stAtrasado">0</div><div class="label">Atrasados/Vencidos</div></div>
+    </div>
+    <!-- Batch actions bar -->
+    <div class="batch-bar" id="batchBar">
+      <span id="batchCount">0 selecionados</span>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-success btn-sm" onclick="batchMarkPaid()">💰 Marcar Pago</button>
+        <button class="btn btn-danger btn-sm" onclick="batchDelete()">🗑️ Excluir</button>
+        <button class="btn btn-ghost btn-sm" onclick="clearSelection()">Cancelar</button>
+      </div>
+    </div>
+    <div class="toolbar">
+      <input type="text" id="searchInput" placeholder="🔍 Buscar cliente...">
+      <select id="filterStatus">
+        <option value="">Todos Status</option>
+        <option value="Pago">Pago</option>
+        <option value="Pendente">Pendente</option>
+        <option value="Atrasado">Atrasado</option>
+      </select>
+      <select id="filterServico">
+        <option value="">Todos Planos</option>
+      </select>
+      <select id="sortBy">
+        <option value="nome">Ordenar: Nome</option>
+        <option value="valor_desc">Maior Valor</option>
+        <option value="valor_asc">Menor Valor</option>
+        <option value="vencimento">Vencimento</option>
+        <option value="status">Status</option>
+      </select>
+      <button class="btn btn-success" id="btnNovoCliente">➕ Novo Cliente</button>
+    </div>
+    <div class="client-list" id="clientList"></div>
+  </div>
+  <!-- FINANCEIRO -->
+  <div id="tab-financeiro" class="tab-content hidden">
+    <div class="finance-filters">
+      <select id="finAno"></select>
+      <select id="finMes">
+        <option value="">Todos os meses</option>
+        <option value="0">Janeiro</option><option value="1">Fevereiro</option><option value="2">Março</option>
+        <option value="3">Abril</option><option value="4">Maio</option><option value="5">Junho</option>
+        <option value="6">Julho</option><option value="7">Agosto</option><option value="8">Setembro</option>
+        <option value="9">Outubro</option><option value="10">Novembro</option><option value="11">Dezembro</option>
+      </select>
+      <button class="btn btn-primary btn-sm" id="btnExportCSV">📥 Exportar CSV</button>
+    </div>
+    <div class="finance-grid">
+      <div class="finance-card"><h4>Receita Mensal Esperada</h4><div class="amount" id="fEsperado">R$ 0,00</div></div>
+      <div class="finance-card"><h4>Receita Recebida (Pago)</h4><div class="amount" id="fRecebido" style="color:var(--success)">R$ 0,00</div></div>
+      <div class="finance-card"><h4>Pendente</h4><div class="amount" id="fPendente" style="color:var(--warning)">R$ 0,00</div></div>
+      <div class="finance-card"><h4>Atrasado</h4><div class="amount" id="fAtrasado" style="color:var(--danger)">R$ 0,00</div></div>
+    </div>
+    <div class="chart-container">
+      <h3>📊 Receita por Mês — <span id="chartAnoLabel"></span></h3>
+      <div class="bar-chart" id="barChart"></div>
+      <div style="display:flex;gap:20px;justify-content:center;margin-top:10px;font-size:.78rem;color:var(--text-muted);font-weight:500;">
+        <span>🟦 Recebido</span><span>🟧 Pendente/Atrasado</span>
+      </div>
+    </div>
+    <div class="table-container">
+      <table>
+        <thead><tr><th>Mês</th><th>Esperado</th><th>Recebido</th><th>Pendente</th><th>Atrasado</th><th>% Recebido</th></tr></thead>
+        <tbody id="finTable"></tbody>
+      </table>
+    </div>
+    <div class="chart-container" style="margin-top:24px;">
+      <h3>📋 Clientes do Mês Selecionado</h3>
+      <div class="table-container">
+        <table>
+          <thead><tr><th>Cliente</th><th>Valor</th><th>Vencimento</th><th>Status</th><th>Ação</th></tr></thead>
+          <tbody id="detTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <!-- CONFIGURAÇÕES -->
+  <div id="tab-configuracoes" class="tab-content hidden">
+    <div class="config-panel">
+      <h3>🔐 Segurança — Acesso ao Sistema</h3>
+      <p style="color:var(--text-muted);font-size:.88rem;margin-bottom:18px;">Altere o usuário e senha de acesso ao Gestor IPTV. Deixe ambos em branco para desativar o login.</p>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Novo Usuário</label>
+          <input type="text" id="cfgUsuario" placeholder="admin">
+        </div>
+        <div class="form-group">
+          <label>Nova Senha</label>
+          <input type="password" id="cfgSenha" placeholder="••••••">
+        </div>
+      </div>
+      <div class="form-group" style="margin-top:8px;">
+        <label>Confirmar Nova Senha</label>
+        <input type="password" id="cfgSenhaConfirm" placeholder="••••••">
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:20px;">
+        <button class="btn btn-primary" onclick="salvarConfigLogin()">💾 Salvar Credenciais</button>
+        <button class="btn btn-outline" onclick="restaurarLoginPadrao()">🔄 Restaurar Padrão (admin/admin)</button>
+      </div>
+      <div id="cfgMsg" style="margin-top:14px;font-size:.85rem;font-weight:600;"></div>
+    </div>
+    <div class="config-panel">
+      <h3>📦 Backup & Restauração</h3>
+      <p style="color:var(--text-muted);font-size:.88rem;margin-bottom:18px;">Exporte seus dados para fazer backup ou importe de um arquivo anterior.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="btn btn-success" onclick="exportJSON()">💾 Exportar JSON</button>
+        <button class="btn btn-outline" onclick="document.getElementById('fileInputConfig').click()">📁 Importar JSON</button>
+        <input type="file" id="fileInputConfig" accept=".json" style="display:none;" onchange="importJSON(event)">
+      </div>
+    </div>
+    <div class="config-panel">
+      <h3>ℹ️ Sobre</h3>
+      <p style="color:var(--text-muted);font-size:.88rem;line-height:1.6;">
+        <strong>Gestor IPTV Pro</strong> — Versão Offline<br>
+        Seus dados ficam salvos apenas neste dispositivo (localStorage).<br>
+        Nenhuma informação é enviada para a internet.<br><br>
+        Dica: use a função <strong>Exportar JSON</strong> regularmente para fazer backups!
+      </p>
+    </div>
+  </div>
+</div>
+<!-- Bottom Nav -->
+<div class="bottom-nav hidden" id="bottomNav">
+  <button class="nav-btn active" data-tab="clientes"><span>👥</span>Clientes</button>
+  <button class="nav-btn" data-tab="financeiro"><span>💰</span>Financeiro</button>
+  <button class="nav-btn" data-tab="configuracoes"><span>⚙️</span>Ajustes</button>
+</div>
+<!-- Modal Form -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h2 id="modalTitle">Novo Cliente</h2>
+    <form id="clientForm">
+      <input type="hidden" id="clientId">
+      <div class="form-group"><label>Nome Completo *</label><input type="text" id="nome" required placeholder="Nome do cliente"></div>
+      <div class="form-group"><label>Telefone / WhatsApp</label><input type="tel" id="telefone" placeholder="(11) 99999-9999"></div>
+      <div class="form-group"><label>Nome do Servidor *</label><input type="text" id="servico" placeholder="Cadastro nome do servidor" required></div>
+      <div class="form-row">
+        <div class="form-group"><label>Valor Mensal (R$) *</label><input type="number" id="valor" step="0.01" required placeholder="49.90"></div>
+        <div class="form-group"><label>Data de Vencimento *</label><input type="date" id="vencimento" required></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Status do Pagamento</label>
+          <select id="status" required>
+            <option value="Pago">✅ Pago</option>
+            <option value="Pendente" selected>⏳ Pendente</option>
+            <option value="Atrasado">⚠️ Atrasado</option>
+            <option value="Vencido">🔴 Vencido</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Último Pagamento</label><input type="date" id="ultimoPagamento"></div>
+      </div>
+      <div class="form-group"><label>Observações</label><textarea id="observacoes" placeholder="Anotações sobre o cliente..."></textarea></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="btnCancelModal">Cancelar</button>
+        <button type="submit" class="btn btn-primary">💾 Salvar</button>
+      </div>
+    </form>
+  </div>
+</div>
+<!-- Modal View -->
+<div class="modal-overlay" id="viewOverlay">
+  <div class="modal">
+    <h2 id="viewTitle">Detalhes do Cliente</h2>
+    <div id="viewContent"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-secondary" onclick="closeViewModal()">Fechar</button>
+      <button type="button" class="btn btn-success" id="viewPayBtn">💰 Marcar Pago</button>
+      <button type="button" class="btn btn-primary" id="viewEditBtn">✏️ Editar</button>
+    </div>
+  </div>
+</div>
+<!-- Confirm Modal -->
+<div class="modal-overlay" id="confirmOverlay">
+  <div class="modal confirm-modal">
+    <div class="confirm-icon" id="confirmIcon">⚠️</div>
+    <h3 id="confirmTitle">Confirmação</h3>
+    <p id="confirmText">Tem certeza?</p>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-secondary" id="btnConfirmCancel">Cancelar</button>
+      <button type="button" class="btn btn-danger" id="btnConfirmOk">Confirmar</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+// ================== LOGIN / SEGURANÇA ==================
+const LOGIN_KEY = 'gestor_iptv_login_v1';
+const SESSION_KEY = 'gestor_iptv_session';
+function getLoginConfig() {
+  try {
+    const raw = localStorage.getItem(LOGIN_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch(e) {}
+  return { usuario: 'admin', senha: 'admin', ativo: true };
+}
+function setLoginConfig(cfg) {
+  localStorage.setItem(LOGIN_KEY, JSON.stringify(cfg));
+}
+function isLoggedIn() {
+  const cfg = getLoginConfig();
+  if (!cfg.ativo) return true;
+  const sess = sessionStorage.getItem(SESSION_KEY);
+  const local = localStorage.getItem(SESSION_KEY);
+  return sess === '1' || local === '1';
+}
+function checkLoginState() {
+  const cfg = getLoginConfig();
+  const overlay = document.getElementById('loginOverlay');
+  if (!cfg.ativo) {
+    overlay.classList.add('hidden');
+    return;
+  }
+  if (isLoggedIn()) {
+    overlay.classList.add('hidden');
+  } else {
+    overlay.classList.remove('hidden');
+    document.getElementById('loginUser').value = '';
+    document.getElementById('loginPass').value = '';
+    document.getElementById('loginError').classList.remove('show');
+    setTimeout(() => document.getElementById('loginUser').focus(), 100);
+  }
+}
+function doLogin() {
+  const user = document.getElementById('loginUser').value.trim();
+  const pass = document.getElementById('loginPass').value;
+  const remember = document.getElementById('loginRemember').checked;
+  const cfg = getLoginConfig();
+  if (user === cfg.usuario && pass === cfg.senha) {
+    if (remember) localStorage.setItem(SESSION_KEY, '1');
+    else sessionStorage.setItem(SESSION_KEY, '1');
+    document.getElementById('loginOverlay').classList.add('hidden');
+    showToast('Bem-vindo, ' + user + '!', 'success');
+  } else {
+    document.getElementById('loginError').classList.add('show');
+    document.getElementById('loginPass').value = '';
+    document.getElementById('loginPass').focus();
+  }
+}
+function doLogout() {
+  sessionStorage.removeItem(SESSION_KEY);
+  localStorage.removeItem(SESSION_KEY);
+  showToast('Você saiu do sistema.', 'info');
+  setTimeout(() => checkLoginState(), 600);
+}
+function salvarConfigLogin() {
+  const u = document.getElementById('cfgUsuario').value.trim();
+  const s = document.getElementById('cfgSenha').value;
+  const sc = document.getElementById('cfgSenhaConfirm').value;
+  const msg = document.getElementById('cfgMsg');
+  if (s !== sc) { msg.textContent = '❌ As senhas não conferem.'; msg.style.color = 'var(--danger)'; return; }
+  const cfg = { usuario: u || 'admin', senha: s || 'admin', ativo: true };
+  if (!u && !s) cfg.ativo = false;
+  setLoginConfig(cfg);
+  msg.textContent = '✅ Credenciais salvas com sucesso!';
+  msg.style.color = 'var(--success)';
+  // Limpa sessão para forçar relogin com nova senha
+  sessionStorage.removeItem(SESSION_KEY);
+  localStorage.removeItem(SESSION_KEY);
+}
+function restaurarLoginPadrao() {
+  document.getElementById('cfgUsuario').value = 'admin';
+  document.getElementById('cfgSenha').value = 'admin';
+  document.getElementById('cfgSenhaConfirm').value = 'admin';
+  salvarConfigLogin();
+  document.getElementById('cfgMsg').textContent = '✅ Login padrão restaurado (admin / admin).';
+}
+// ================== ESTADO ==================
+let clients = [];
+let currentTab = 'clientes';
+let selectedIds = new Set();
+let confirmCallback = null;
+const STORAGE_KEY = 'gestor_iptv_clients_v3';
+const meses = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const DEMO_CLIENTS = [
+  {id:'d1',nome:'Carlos Silva',telefone:'(11) 98765-4321',servico:'Servidor Alpha',valor:49.90,vencimento:'2026-08-10',status:'Pago',ultimoPagamento:'2026-08-10',observacoes:'Cliente desde 2023',pagamentos:[{data:'2026-08-10',valor:49.90},{data:'2026-07-10',valor:49.90}],updatedAt:''},
+  {id:'d2',nome:'Maria Oliveira',telefone:'(11) 91234-5678',servico:'Servidor Alpha',valor:49.90,vencimento:'2026-08-15',status:'Pendente',ultimoPagamento:'2026-07-15',observacoes:'',pagamentos:[{data:'2026-07-15',valor:49.90}],updatedAt:''},
+  {id:'d3',nome:'João Pereira',telefone:'(21) 99876-5432',servico:'Servidor Beta',valor:29.90,vencimento:'2026-08-05',status:'Atrasado',ultimoPagamento:'2026-05-05',observacoes:'Renegociar',pagamentos:[{data:'2026-05-05',valor:29.90}],updatedAt:''},
+  {id:'d4',nome:'Ana Souza',telefone:'(21) 99999-1111',servico:'Servidor Alpha + Plus',valor:69.90,vencimento:'2026-08-20',status:'Pago',ultimoPagamento:'2026-08-20',observacoes:'Sempre pontual',pagamentos:[{data:'2026-08-20',valor:69.90},{data:'2026-07-20',valor:69.90}],updatedAt:''},
+  {id:'d5',nome:'Pedro Santos',telefone:'(31) 98888-2222',servico:'Servidor Beta',valor:29.90,vencimento:'2026-08-12',status:'Pendente',ultimoPagamento:'2026-07-12',observacoes:'',pagamentos:[{data:'2026-07-12',valor:29.90}],updatedAt:''},
+  {id:'d6',nome:'Fernanda Lima',telefone:'(31) 97777-3333',servico:'Servidor Alpha',valor:49.90,vencimento:'2026-08-25',status:'Pago',ultimoPagamento:'2026-08-25',observacoes:'Indicou 2 amigos',pagamentos:[{data:'2026-08-25',valor:49.90}],updatedAt:''},
+  {id:'d7',nome:'Roberto Costa',telefone:'(11) 96666-4444',servico:'Servidor Alpha',valor:49.90,vencimento:'2026-08-08',status:'Atrasado',ultimoPagamento:'2026-02-08',observacoes:'Inadimplente',pagamentos:[{data:'2026-02-08',valor:49.90}],updatedAt:''},
+  {id:'d8',nome:'Juliana Martins',telefone:'(11) 95555-5555',servico:'Servidor Beta',valor:29.90,vencimento:'2026-08-18',status:'Pago',ultimoPagamento:'2026-08-18',observacoes:'',pagamentos:[{data:'2026-08-18',valor:29.90}],updatedAt:''}
+];
+function loadFromStorage() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      clients = JSON.parse(raw);
+      clients.forEach(c => { if (!c.pagamentos) c.pagamentos = []; });
+    }
+  } catch(e) { clients = []; }
+}
+function saveToStorage() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(clients));
+}
+// ================== INICIALIZAÇÃO ==================
+document.addEventListener('DOMContentLoaded', function() {
+  checkLoginState();
+  loadFromStorage();
+  // Tabs
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+  document.querySelectorAll('.bottom-nav .nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+  // Intro
+  document.getElementById('btnStart').addEventListener('click', () => { hideIntro(); showToast('Gestor pronto! Adicione seus clientes.', 'success'); });
+  document.getElementById('btnLoadDemo').addEventListener('click', () => { clients = JSON.parse(JSON.stringify(DEMO_CLIENTS)); saveToStorage(); hideIntro(); showToast('Dados demo carregados!', 'success'); });
+  document.getElementById('btnExportJSON').addEventListener('click', exportJSON);
+  document.getElementById('btnImportJSON').addEventListener('click', () => document.getElementById('fileInput').click());
+  document.getElementById('fileInput').addEventListener('change', importJSON);
+  // Toolbar
+  document.getElementById('btnNovoCliente').addEventListener('click', () => openModal());
+  document.getElementById('searchInput').addEventListener('input', renderClients);
+  document.getElementById('filterStatus').addEventListener('change', renderClients);
+  document.getElementById('filterServico').addEventListener('change', renderClients);
+  document.getElementById('sortBy').addEventListener('change', renderClients);
+  document.getElementById('btnExportCSV').addEventListener('click', exportCSV);
+  document.getElementById('finAno').addEventListener('change', renderFinanceiro);
+  document.getElementById('finMes').addEventListener('change', renderFinanceiro);
+  // Modal Form
+  document.getElementById('modalOverlay').addEventListener('click', e => { if(e.target===e.currentTarget) closeModal(); });
+  document.getElementById('btnCancelModal').addEventListener('click', closeModal);
+  document.getElementById('clientForm').addEventListener('submit', saveClient);
+  // Confirm modal
+  document.getElementById('confirmOverlay').addEventListener('click', e => { if(e.target===e.currentTarget) closeConfirm(); });
+  document.getElementById('btnConfirmCancel').addEventListener('click', closeConfirm);
+  document.getElementById('btnConfirmOk').addEventListener('click', () => { if(confirmCallback) confirmCallback(); closeConfirm(); });
+  populateAnoSelect();
+  if (clients.length > 0) hideIntro();
+});
+function hideIntro() {
+  document.getElementById('introPanel').classList.add('hidden');
+  document.getElementById('mainTabs').classList.remove('hidden');
+  document.getElementById('bottomNav').classList.remove('hidden');
+  switchTab('clientes');
+}
+// ================== IMPORT / EXPORT JSON ==================
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(clients, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'backup_iptv_' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+  showToast('Backup exportado!', 'success');
+}
+function importJSON(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (Array.isArray(data)) {
+        clients = data;
+        clients.forEach(c => { if (!c.pagamentos) c.pagamentos = []; });
+        saveToStorage();
+        hideIntro();
+        showToast('Backup importado! ' + clients.length + ' clientes.', 'success');
+      } else { showToast('Arquivo inválido.', 'error'); }
+    } catch(err) { showToast('Erro ao importar: ' + err.message, 'error'); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+// ================== TABS ==================
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+  const target = document.getElementById('tab-' + tab);
+  if (target) target.classList.remove('hidden');
+  document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tab));
+  document.querySelectorAll('.bottom-nav .nav-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tab));
+  if (tab === 'clientes') renderClients();
+  else if (tab === 'financeiro') renderFinanceiro();
+}
+// ================== CONFIRM MODAL ==================
+function showConfirm(title, text, icon, callback, btnClass) {
+  document.getElementById('confirmTitle').textContent = title;
+  document.getElementById('confirmText').textContent = text;
+  document.getElementById('confirmIcon').textContent = icon || '⚠️';
+  const okBtn = document.getElementById('btnConfirmOk');
+  okBtn.className = 'btn ' + (btnClass || 'btn-danger');
+  okBtn.textContent = btnClass === 'btn-success' ? 'Confirmar' : 'Confirmar';
+  confirmCallback = callback;
+  document.getElementById('confirmOverlay').classList.add('active');
+}
+function closeConfirm() {
+  document.getElementById('confirmOverlay').classList.remove('active');
+  confirmCallback = null;
+}
+// ================== CRUD CLIENTES ==================
+function openModal(editId) {
+  document.getElementById('modalOverlay').classList.add('active');
+  if (editId) {
+    const c = clients.find(x => x.id === editId);
+    if (!c) { closeModal(); showToast('Cliente não encontrado', 'error'); return; }
+    document.getElementById('modalTitle').textContent = 'Editar Cliente';
+    document.getElementById('clientId').value = c.id;
+    document.getElementById('nome').value = c.nome || '';
+    document.getElementById('telefone').value = c.telefone || '';
+    document.getElementById('servico').value = c.servico || '';
+    document.getElementById('valor').value = c.valor || '';
+    document.getElementById('vencimento').value = c.vencimento || '';
+    document.getElementById('status').value = c.status || 'Pendente';
+    document.getElementById('ultimoPagamento').value = c.ultimoPagamento || '';
+    document.getElementById('observacoes').value = c.observacoes || '';
+  } else {
+    document.getElementById('modalTitle').textContent = 'Novo Cliente';
+    document.getElementById('clientForm').reset();
+    document.getElementById('clientId').value = '';
+    document.getElementById('status').value = 'Pendente';
+  }
+}
+function closeModal() { document.getElementById('modalOverlay').classList.remove('active'); }
+function saveClient(e) {
+  e.preventDefault();
+  const id = document.getElementById('clientId').value || Date.now().toString();
+  const isNew = !document.getElementById('clientId').value;
+  const client = {
+    id, nome: document.getElementById('nome').value.trim(),
+    telefone: document.getElementById('telefone').value.trim(),
+    servico: document.getElementById('servico').value.trim(),
+    valor: parseFloat(document.getElementById('valor').value) || 0,
+    vencimento: document.getElementById('vencimento').value || '',
+    status: document.getElementById('status').value,
+    ultimoPagamento: document.getElementById('ultimoPagamento').value || '',
+    observacoes: document.getElementById('observacoes').value.trim(),
+    pagamentos: [],
+    updatedAt: new Date().toISOString()
+  };
+  const idx = clients.findIndex(c => c.id === id);
+  if (idx >= 0) {
+    client.pagamentos = clients[idx].pagamentos || [];
+    clients[idx] = client;
+  } else {
+    clients.push(client);
+  }
+  saveToStorage();
+  closeModal();
+  if (currentTab === 'clientes') renderClients(); else renderFinanceiro();
+  showToast(isNew ? 'Cliente cadastrado com sucesso!' : 'Cliente atualizado!', 'success');
+}
+function deleteClient(id) {
+  showConfirm('Excluir Cliente', 'Tem certeza que deseja excluir este cliente? Esta ação não pode ser desfeita.', '🗑️', () => {
+    clients = clients.filter(c => c.id !== id);
+    selectedIds.delete(id);
+    saveToStorage();
+    if (currentTab === 'clientes') renderClients(); else renderFinanceiro();
+    showToast('Cliente excluído.', 'success');
+  }, 'btn-danger');
+}
+function markAsPaid(id) {
+  const c = clients.find(x => x.id === id);
+  if (!c) return;
+  const hoje = new Date().toISOString().slice(0,10);
+  c.status = 'Pago';
+  c.ultimoPagamento = hoje;
+  if (!c.pagamentos) c.pagamentos = [];
+  c.pagamentos.unshift({ data: hoje, valor: c.valor || 0 });
+  c.updatedAt = new Date().toISOString();
+  saveToStorage();
+  if (currentTab === 'clientes') renderClients(); else renderFinanceiro();
+  showToast('✅ ' + c.nome + ' marcado como Pago!', 'success');
+}
+function openWhatsApp(tel) {
+  if (!tel) { showToast('Sem telefone cadastrado', 'error'); return; }
+  const num = tel.replace(/\D/g, '');
+  window.open('https://wa.me/55' + num, '_blank');
+}
+function copyToClipboard(text, label) {
+  if (!text) { showToast('Nada para copiar', 'error'); return; }
+  navigator.clipboard.writeText(text).then(() => showToast(label + ' copiado!', 'success'))
+    .catch(() => showToast('Erro ao copiar', 'error'));
+}
+// ================== VIEW CLIENT ==================
+function viewClient(id) {
+  const c = clients.find(x => x.id === id);
+  if (!c) return;
+  document.getElementById('viewTitle').textContent = c.nome;
+  const pagamentos = c.pagamentos || [];
+  const histHtml = pagamentos.length
+    ? pagamentos.map(p => `<div class="history-item"><span class="h-date">${fmtDate(p.data)}</span><span class="h-val">${fmt(p.valor)}</span></div>`).join('')
+    : '<p class="small">Nenhum pagamento registrado.</p>';
+  document.getElementById('viewContent').innerHTML = `
+    <div class="view-section">
+      <div class="view-row">
+        <div class="view-col"><h4>Telefone</h4><p>${c.telefone ? esc(c.telefone) + ' <button class="btn-ghost btn-sm" onclick="copyToClipboard(\''+esc(c.telefone)+'\',\'Telefone\')" style="padding:2px 8px;font-size:.7rem;">📋</button>' : '<span class="small">—</span>'}</p></div>
+        <div class="view-col"><h4>Plano</h4><p>${esc(c.servico || '—')}</p></div>
+      </div>
+    </div>
+    <div class="view-divider"></div>
+    <div class="view-section">
+      <div class="view-row">
+        <div class="view-col"><h4>Valor Mensal</h4><p style="color:var(--success);font-weight:700;font-size:1.1rem;">${fmt(c.valor)}</p></div>
+        <div class="view-col"><h4>Data de Vencimento</h4><p>${c.vencimento ? fmtDate(c.vencimento) : '-'}</p></div>
+      </div>
+    </div>
+    <div class="view-section">
+      <div class="view-row">
+        <div class="view-col"><h4>Status</h4><p><span class="status-badge status-${(c.status||'pendente').toLowerCase()}">${c.status || 'Pendente'}</span></p></div>
+        <div class="view-col"><h4>Último Pagamento</h4><p>${c.ultimoPagamento ? fmtDate(c.ultimoPagamento) : '<span class="small">—</span>'}</p></div>
+      </div>
+    </div>
+    ${c.observacoes ? '<div class="view-divider"></div><div class="view-section"><h4>Observações</h4><p>'+esc(c.observacoes)+'</p></div>' : ''}
+    <div class="view-divider"></div>
+    <div class="view-section">
+      <h4>📜 Histórico de Pagamentos (${pagamentos.length})</h4>
+      <div class="history-list">${histHtml}</div>
+    </div>
+  `;
+  document.getElementById('viewPayBtn').onclick = () => { closeViewModal(); markAsPaid(id); };
+  document.getElementById('viewEditBtn').onclick = () => { closeViewModal(); openModal(id); };
+  document.getElementById('viewOverlay').classList.add('active');
+}
+function closeViewModal() { document.getElementById('viewOverlay').classList.remove('active'); }
+// ================== BATCH ACTIONS ==================
+function toggleSelect(id) {
+  if (selectedIds.has(id)) selectedIds.delete(id); else selectedIds.add(id);
+  updateBatchBar();
+}
+function updateBatchBar() {
+  const bar = document.getElementById('batchBar');
+  const count = document.getElementById('batchCount');
+  if (selectedIds.size > 0) {
+    bar.classList.add('active');
+    count.textContent = selectedIds.size + ' selecionado' + (selectedIds.size > 1 ? 's' : '');
+  } else {
+    bar.classList.remove('active');
+  }
+}
+function clearSelection() {
+  selectedIds.clear();
+  renderClients();
+}
+function batchMarkPaid() {
+  const arr = Array.from(selectedIds);
+  if (!arr.length) return;
+  showConfirm('Marcar como Pago', 'Deseja marcar ' + arr.length + ' cliente(s) como Pago?', '💰', () => {
+    const hoje = new Date().toISOString().slice(0,10);
+    arr.forEach(id => {
+      const c = clients.find(x => x.id === id);
+      if (c) {
+        c.status = 'Pago';
+        c.ultimoPagamento = hoje;
+        if (!c.pagamentos) c.pagamentos = [];
+        c.pagamentos.unshift({ data: hoje, valor: c.valor || 0 });
+        c.updatedAt = new Date().toISOString();
+      }
+    });
+    selectedIds.clear();
+    saveToStorage();
+    renderClients();
+    showToast(arr.length + ' cliente(s) marcado(s) como Pago!', 'success');
+  }, 'btn-success');
+}
+function batchDelete() {
+  const arr = Array.from(selectedIds);
+  if (!arr.length) return;
+  showConfirm('Excluir Selecionados', 'Deseja excluir ' + arr.length + ' cliente(s)? Esta ação não pode ser desfeita.', '🗑️', () => {
+    clients = clients.filter(c => !selectedIds.has(c.id));
+    selectedIds.clear();
+    saveToStorage();
+    renderClients();
+    showToast('Clientes excluídos.', 'success');
+  }, 'btn-danger');
+}
+// ================== VENCIMENTO HELPERS ==================
+function getVencInfo(c) {
+  const hoje = new Date();
+  const anoHoje = hoje.getFullYear();
+  const mesHoje = hoje.getMonth(); // 0-11
+  const diaHoje = hoje.getDate();
+  const hojeSemHora = new Date(anoHoje, mesHoje, diaHoje);
+  // vencimento é uma data completa YYYY-MM-DD
+  let dataBase = c.vencimento ? new Date(c.vencimento + 'T00:00:00') : new Date(anoHoje, mesHoje, 1);
+  if (isNaN(dataBase)) dataBase = new Date(anoHoje, mesHoje, 1);
+  const diaVenc = dataBase.getDate();
+  // se status for Vencido, usa a data de vencimento original e mostra como vencido
+  if (c.status === 'Vencido') {
+    const umDia = 24*60*60*1000;
+    const diff = Math.round((hojeSemHora - dataBase) / umDia);
+    const dd = String(dataBase.getDate()).padStart(2,'0');
+    const mm = String(dataBase.getMonth()+1).padStart(2,'0');
+    const aaaa = dataBase.getFullYear();
+    const dataStr = dd + '/' + mm + '/' + aaaa;
+    const dias = Math.max(0, diff);
+    return { text: 'Vencido ' + dias + (dias===1?' dia':' dias'), cls: 'venc-passado', lineClass: 'linha-venc-atrasado', dataVenc: dataStr, diasNum: dias, diasTxt: dias===1?'dia vencido':'dias vencidos' };
+  }
+  // encontra a próxima ocorrência (mês atual ou próximo)
+  let dataVenc = new Date(anoHoje, mesHoje, diaVenc);
+  if (dataVenc < hojeSemHora) {
+    dataVenc = new Date(anoHoje, mesHoje + 1, diaVenc);
+  }
+  // diferença em dias
+  const umDia = 24*60*60*1000;
+  const diff = Math.round((dataVenc - hojeSemHora) / umDia);
+  const dd = String(dataVenc.getDate()).padStart(2,'0');
+  const mm = String(dataVenc.getMonth()+1).padStart(2,'0');
+  const aaaa = dataVenc.getFullYear();
+  const dataStr = dd + '/' + mm + '/' + aaaa;
+  if (diff === 0) return { text: 'Vence hoje', cls: 'venc-hoje', lineClass: 'linha-venc-hoje', dataVenc: dataStr, diasNum: dataStr, diasTxt: 'VENCE HOJE' };
+  if (diff > 0 && diff <= 2) return { text: 'Falta ' + diff + (diff===1?' dia':' dias'), cls: 'venc-proximo', lineClass: 'linha-venc-proximo', dataVenc: dataStr, diasNum: diff, diasTxt: diff===1?'dia restante':'dias restantes' };
+  if (diff > 0) return { text: 'Faltam ' + diff + ' dias', cls: 'venc-futuro', lineClass: '', dataVenc: dataStr, diasNum: diff, diasTxt: 'dias restantes' };
+  return { text: 'Atrasado ' + Math.abs(diff) + (Math.abs(diff)===1?' dia':' dias'), cls: 'venc-passado', lineClass: 'linha-venc-atrasado', dataVenc: dataStr, diasNum: Math.abs(diff), diasTxt: Math.abs(diff)===1?'dia atrasado':'dias atrasados' };
+}
+// ================== RENDER CLIENTES ==================
+function renderClients() {
+  const search = (document.getElementById('searchInput').value || '').toLowerCase();
+  const fStatus = document.getElementById('filterStatus').value;
+  const fServico = document.getElementById('filterServico').value;
+  const sortBy = document.getElementById('sortBy').value;
+  const list = document.getElementById('clientList');
+  // Populate servico filter
+  const servicos = [...new Set(clients.map(c => c.servico).filter(Boolean))].sort();
+  const selServico = document.getElementById('filterServico');
+  const currentServico = selServico.value;
+  selServico.innerHTML = '<option value="">Todos Planos</option>' + servicos.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+  if ([...selServico.options].some(o => o.value === currentServico)) selServico.value = currentServico;
+  let filtered = clients.filter(c => {
+    const matchSearch = !search || (c.nome||'').toLowerCase().includes(search) || (c.telefone||'').includes(search);
+    const matchStatus = !fStatus || c.status === fStatus;
+    const matchServico = !fServico || c.servico === fServico;
+    return matchSearch && matchStatus && matchServico;
+  });
+  // Sort
+  filtered.sort((a,b) => {
+    if (sortBy === 'nome') return (a.nome||'').localeCompare(b.nome||'');
+    if (sortBy === 'valor_desc') return (b.valor||0) - (a.valor||0);
+    if (sortBy === 'valor_asc') return (a.valor||0) - (b.valor||0);
+    if (sortBy === 'vencimento') return (a.vencimento||'').localeCompare(b.vencimento||'');
+    if (sortBy === 'status') return (a.status||'').localeCompare(b.status||'');
+    return 0;
+  });
+  document.getElementById('stTotal').textContent = clients.length;
+  document.getElementById('stAtivos').textContent = clients.filter(c => c.status==='Pago').length;
+  document.getElementById('stPendente').textContent = clients.filter(c => c.status==='Pendente').length;
+  document.getElementById('stAtrasado').textContent = clients.filter(c => c.status==='Atrasado' || c.status==='Vencido').length;
+  list.innerHTML = '';
+  if (!filtered.length) {
+    list.innerHTML = '<div class="empty-state">Nenhum cliente encontrado. Clique em "+ Novo Cliente" para adicionar.</div>';
+    updateBatchBar();
+    return;
+  }
+  filtered.forEach(c => {
+    const st = (c.status||'Pendente').toLowerCase();
+    const venc = getVencInfo(c);
+    const card = document.createElement('div');
+    const cardClass = 'client-card' + (venc.lineClass ? ' ' + venc.lineClass : '') + (venc.lineClass ? ' ' + venc.lineClass.replace('linha-','card-') : '');
+    card.className = cardClass;
+    const isSel = selectedIds.has(c.id);
+    card.innerHTML = `
+      <input type="checkbox" class="card-checkbox" ${isSel?'checked':''} onchange="toggleSelect('${esc(c.id)}')">
+      <div class="client-info">
+        <div class="client-name">${esc(c.nome)}</div>
+        <div class="client-meta">${c.telefone?'📞 '+esc(c.telefone)+' | ':''}${c.servico?esc(c.servico)+' | ':''}💰 R$ ${(c.valor||0).toFixed(2)} | 📅 Vence: ${venc.dataVenc}</div>
+        ${c.observacoes?'<div class="client-meta">📝 '+esc(c.observacoes)+'</div>':''}
+      </div>
+      <div class="venc-dias dias-${venc.cls.replace('venc-','')}">
+        <span class="dias-numero">${venc.diasNum}</span>
+        <span class="dias-texto">${venc.diasTxt}</span>
+      </div>
+      <span class="status-badge status-${st}">${c.status||'Pendente'}</span>
+      <div class="client-actions">
+        <button class="btn-view" onclick="viewClient('${esc(c.id)}')" title="Ver detalhes">👁️</button>
+        ${c.status !== 'Pago' ? `<button class="btn-pay" onclick="markAsPaid('${esc(c.id)}')" title="Marcar como Pago">💰</button>` : ''}
+        <button class="btn-whatsapp" onclick="openWhatsApp('${esc(c.telefone||'')}')" title="WhatsApp">💬</button>
+        <button class="btn-edit" onclick="openModal('${esc(c.id)}')" title="Editar">✏️</button>
+        <button class="btn-delete" onclick="deleteClient('${esc(c.id)}')" title="Excluir">🗑️</button>
+      </div>`;
+    list.appendChild(card);
+  });
+  updateBatchBar();
+}
+function esc(t){ if(t==null)return''; return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;'); }
+function fmtDate(d){ if(!d) return '—'; const [y,m,day] = d.split('-'); return day+'/'+m+'/'+y; }
+// ================== FINANCEIRO ==================
+function populateAnoSelect() {
+  const sel = document.getElementById('finAno'); sel.innerHTML = '';
+  const atual = new Date().getFullYear();
+  for (let a = atual-2; a <= atual+1; a++) {
+    const opt = document.createElement('option'); opt.value = a; opt.textContent = a;
+    if (a === atual) opt.selected = true; sel.appendChild(opt);
+  }
+}
+function getStatusMes(c, mes, ano) {
+  const hoje = new Date();
+  const mesAtual = hoje.getMonth(), anoAtual = hoje.getFullYear();
+  const idxMes = (ano - anoAtual)*12 + (mes - mesAtual);
+  if (idxMes > 0) return 'Pendente';
+  if (c.status === 'Pago') {
+    if (idxMes >= -3) return 'Pago';
+    return 'Pendente';
+  }
+  if (c.status === 'Atrasado' || c.status === 'Vencido') {
+    if (c.ultimoPagamento) {
+      const ult = new Date(c.ultimoPagamento+'T00:00:00');
+      const ultimoMes = ult.getFullYear()*12 + ult.getMonth();
+      if (ano*12 + mes <= ultimoMes) return 'Pago';
+    }
+    return 'Atrasado';
+  }
+  if (idxMes === 0) return 'Pendente';
+  if (c.ultimoPagamento) {
+    const ult = new Date(c.ultimoPagamento+'T00:00:00');
+    const ultimoMes = ult.getFullYear()*12 + ult.getMonth();
+    if (ano*12 + mes <= ultimoMes) return 'Pago';
+  }
+  return 'Atrasado';
+}
+function renderFinanceiro() {
+  const ano = parseInt(document.getElementById('finAno').value) || new Date().getFullYear();
+  const mesSel = document.getElementById('finMes').value;
+  document.getElementById('chartAnoLabel').textContent = String(ano);
+  const dadosMes = [];
+  let totalEsperado=0, totalRecebido=0, totalPendente=0, totalAtrasado=0;
+  for (let m=0; m<12; m++) {
+    let esperado=0, recebido=0, pendente=0, atrasado=0;
+    clients.forEach(c => {
+      const v = c.valor || 0; esperado += v;
+      const st = getStatusMes(c, m, ano);
+      if (st === 'Pago') recebido += v;
+      else if (st === 'Pendente') pendente += v;
+      else if (st === 'Atrasado') atrasado += v;
+    });
+    dadosMes.push({mes:m, esperado, recebido, pendente, atrasado});
+    totalEsperado += esperado; totalRecebido += recebido;
+    totalPendente += pendente; totalAtrasado += atrasado;
+  }
+  document.getElementById('fEsperado').textContent = fmt(totalEsperado);
+  document.getElementById('fRecebido').textContent = fmt(totalRecebido);
+  document.getElementById('fPendente').textContent = fmt(totalPendente);
+  document.getElementById('fAtrasado').textContent = fmt(totalAtrasado);
+  const maxVal = Math.max(...dadosMes.map(d=>d.esperado), 1);
+  const chart = document.getElementById('barChart'); chart.innerHTML = '';
+  dadosMes.forEach(d => {
+    const h = (d.recebido/maxVal)*100;
+    const hp = ((d.pendente+d.atrasado)/maxVal)*100;
+    const wrap = document.createElement('div'); wrap.className = 'bar-wrapper';
+    wrap.innerHTML = `
+      <div class="bar-value">${fmt(d.recebido)}</div>
+      <div style="display:flex;flex-direction:column;width:100%;align-items:center;gap:1px;height:100%;justify-content:flex-end;">
+        <div class="bar" style="height:${h>0?Math.max(h,4):0}%;background:linear-gradient(to top,#2563eb,var(--primary));"></div>
+        <div class="bar" style="height:${hp>0?Math.max(hp,4):0}%;background:linear-gradient(to top,#d97706,var(--warning));border-radius:0 0 8px 8px;"></div>
+      </div>
+      <div class="bar-label">${meses[d.mes].substring(0,3)}</div>`;
+    chart.appendChild(wrap);
+  });
+  const tbody = document.getElementById('finTable'); tbody.innerHTML = '';
+  dadosMes.forEach(d => {
+    const pct = d.esperado>0 ? ((d.recebido/d.esperado)*100).toFixed(1) : '0.0';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${meses[d.mes]}</td><td>${fmt(d.esperado)}</td><td style="color:var(--success);font-weight:600">${fmt(d.recebido)}</td><td style="color:var(--warning)">${fmt(d.pendente)}</td><td style="color:var(--danger)">${fmt(d.atrasado)}</td><td><strong>${pct}%</strong></td>`;
+    tbody.appendChild(tr);
+  });
+  const detBody = document.getElementById('detTable'); detBody.innerHTML = '';
+  let lista = [...clients];
+  if (mesSel !== '') {
+    const mi = parseInt(mesSel);
+    lista.sort((a,b)=>(a.vencimento||'').localeCompare(b.vencimento||''));
+    if (!lista.length) detBody.innerHTML = '<tr><td colspan="5" class="empty-state">Nenhum cliente cadastrado.</td></tr>';
+    else lista.forEach(c => {
+      const st = getStatusMes(c, mi, ano);
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${esc(c.nome)}</td><td>R$ ${(c.valor||0).toFixed(2)}</td><td>${c.vencimento ? fmtDate(c.vencimento) : '-'}</td><td><span class="status-badge status-${st.toLowerCase()}">${st}</span></td><td><button class="btn btn-sm btn-success" onclick="openWhatsApp('${esc(c.telefone||'')}')">WhatsApp</button></td>`;
+      detBody.appendChild(tr);
+    });
+  } else {
+    lista.sort((a,b)=>(a.nome||'').localeCompare(b.nome||''));
+    if (!lista.length) detBody.innerHTML = '<tr><td colspan="5" class="empty-state">Nenhum cliente cadastrado.</td></tr>';
+    else lista.forEach(c => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${esc(c.nome)}</td><td>R$ ${(c.valor||0).toFixed(2)}</td><td>${c.vencimento ? fmtDate(c.vencimento) : '-'}</td><td><span class="status-badge status-${(c.status||'pendente').toLowerCase()}">${c.status||'Pendente'}</span></td><td><button class="btn btn-sm btn-success" onclick="openWhatsApp('${esc(c.telefone||'')}')">WhatsApp</button></td>`;
+      detBody.appendChild(tr);
+    });
+  }
+}
+function fmt(v){ return 'R$ '+(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function exportCSV() {
+  const ano = document.getElementById('finAno').value;
+  let csv = 'Mês,Esperado,Recebido,Pendente,Atrasado\n';
+  for (let m=0; m<12; m++) {
+    let esperado=0, recebido=0, pendente=0, atrasado=0;
+    clients.forEach(c => {
+      const v = c.valor||0; esperado += v;
+      const st = getStatusMes(c, m, parseInt(ano));
+      if (st==='Pago') recebido+=v; else if (st==='Pendente') pendente+=v; else if (st==='Atrasado') atrasado+=v;
+    });
+    csv += `${meses[m]},${esperado.toFixed(2)},${recebido.toFixed(2)},${pendente.toFixed(2)},${atrasado.toFixed(2)}\n`;
+  }
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `relatorio_iptv_${ano}.csv`; a.click();
+  showToast('CSV exportado!', 'success');
+}
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'toast ' + (type||''); t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+</script>
+</body>
+</html>
